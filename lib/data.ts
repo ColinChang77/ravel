@@ -82,13 +82,18 @@ export function createSeedHistory(now = Date.now()): Attempt[] {
 }
 
 // v2 stored the old build-time seed together with user answers. Replace only its
-// recognizable 69-row prefix, anchored to its original date; keep every user answer.
+// recognizable 69-row prefix; keep every user answer and its calendar date.
 export function migrateSeedHistory(attempts: Attempt[], now = Date.now()): Attempt[] {
  const expected=createSeedHistory(now);
  const hasSeed=attempts.length>=69 && expected.every((a,i)=>attempts[i].q===a.q && attempts[i].correct===a.correct);
  if (hasSeed) {
-  const anchor=Math.max(...attempts.slice(0,69).map(a=>new Date(a.at).getTime()));
-  return [...createSeedHistory(anchor), ...attempts.slice(69)];
+  const answers=attempts.slice(69);
+  // Legacy seeds covered creation day −20 through creation day itself. The
+  // replacement covers anchor −21 through anchor −1, so advance one calendar
+  // day to preserve those dates. An untouched demo starts its 21 days afresh.
+  const anchor=new Date(Math.max(...attempts.slice(0,69).map(a=>new Date(a.at).getTime())));
+  anchor.setDate(anchor.getDate()+1);
+  return [...createSeedHistory(answers.length?anchor.getTime():now), ...answers];
  }
  const anchor=attempts.length ? Math.min(now,...attempts.map(a=>new Date(a.at).getTime())) : now;
  return [...createSeedHistory(anchor),...attempts];
