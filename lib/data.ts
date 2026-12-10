@@ -122,3 +122,10 @@ export function learningProgress(attempts: Attempt[], now = Date.now()) {
 export function createSeedVotes(): Record<string, number> {
  return Object.fromEntries(seedNotes.slice(0,20).map((n,i)=>[n.id,i===7||i===16?-1:1]));
 }
+
+// Deterministic, local keyword suggestions; unknown content stays unclassified.
+export function classifyContent(content:string): {topic:string;tags:string[]} {
+ const rules:[string,RegExp][]=[['ETF',/\betf\b|指數基金/i],['內扣費用',/內扣|費用率/],['英文單字',/英文|單字|vocabulary|english/i],['間隔複習',/間隔|複習/],['專注',/專注|番茄鐘/],['時間規劃',/時間管理|行事曆|時間規劃/],['資產配置',/資產配置|股票|債券/],['複利',/複利/],['預備金',/預備金/]];
+ const tags=rules.filter(([,pattern])=>pattern.test(content)).map(([tag])=>tag);
+ return {tags,topic:tags.includes('英文單字')?'英文學習':tags.some(t=>['專注','時間規劃'].includes(t))?'時間管理':tags.includes('ETF')||tags.includes('內扣費用')?'ETF 入門':tags.some(t=>['資產配置','複利','預備金'].includes(t))?'理財基礎':tags[0]||'未分類'};
+}

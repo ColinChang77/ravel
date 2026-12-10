@@ -14,7 +14,8 @@ type Relationship = { id: string; source: Note; target: Note; tags: string[]; st
 export function buildKnowledgeGraph(notes: Note[], selectedId: string, mobile = false, focusedId: string | null = null) {
   const storyIds = ['note-0', 'note-1', 'note-2', 'note-5', 'note-6', 'note-12', 'note-13', 'note-17'];
   const storyNotes = storyIds.flatMap(id => notes.filter(n => n.id === id));
-  const graphNotes = [...storyNotes, ...notes.filter(n => !storyNotes.includes(n))].slice(0, 8);
+  const priority=notes.filter(n=>!n.id.startsWith('note-')||n.id===selectedId);
+  const graphNotes = [...priority,...storyNotes,...notes].filter((n,i,all)=>all.findIndex(x=>x.id===n.id)===i).slice(0,8);
   const relationships: Relationship[] = [];
   graphNotes.forEach((source, index) => {
     graphNotes.slice(index + 1).forEach(target => {
@@ -50,7 +51,7 @@ export function buildKnowledgeGraph(notes: Note[], selectedId: string, mobile = 
     })));
   const nodes: Node[] = [{
     id: 'topic', type: 'concept', position: mobile ? { x: 87, y: 0 } : { x: 425, y: 215 },
-    data: { label: 'ETF・投資理財', source: '主題', hub: true },
+    data: { label: Array.from(new Set(graphNotes.flatMap(n=>n.tags))).slice(0,3).join('・') || '尚無共同標籤', source: '主題', hub: true },
     style: { width: mobile ? 156 : 200, height: 76 },
   }, ...positions.map(({ note, x, y }) => ({
     id: note.id, type: 'concept', position: { x, y },
@@ -75,8 +76,10 @@ export function buildKnowledgeGraph(notes: Note[], selectedId: string, mobile = 
     mobile && i > 0 ? pairs[i - 1][0].id : 'topic', pair[0].id));
   relationships.forEach(relation => {
     const focused = relation.source.id === focusedId || relation.target.id === focusedId;
-    if (!strongest.has(relation.id) && !focused) return;
+
     edges.push({ ...connect(relation.id, relation.source.id, relation.target.id, true),
+      data: {cross:true,strongest:strongest.has(relation.id)},
+      hidden: !strongest.has(relation.id) && !focused,
       ariaLabel: `${relation.source.title}與${relation.target.title}的跨來源關聯：${relation.tags.join('、')}`,
       style: { stroke: '#28624d', strokeWidth: focused ? 2.8 : 2.2, strokeDasharray: strongest.has(relation.id) ? undefined : '5 4' },
     });
